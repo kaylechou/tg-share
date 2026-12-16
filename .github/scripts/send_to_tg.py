@@ -112,6 +112,31 @@ def main():
         if msg:
             send_text(msg)
         path = os.environ.get("FILE_PATH", "")
+        file_url = os.environ.get("FILE_URL", "")
+        if file_url:
+            import hashlib
+            fname = os.path.basename(urllib.parse.urlparse(file_url).path)
+            if not fname:
+                print("file_url has no filename")
+                sys.exit(1)
+            print(f"downloading {file_url} -> {fname}")
+            with urllib.request.urlopen(file_url, timeout=300) as r, open(fname, "wb") as f:
+                while True:
+                    chunk = r.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            expected = os.environ.get("FILE_SHA256", "").strip().lower()
+            if expected:
+                h = hashlib.sha256()
+                with open(fname, "rb") as f:
+                    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                        h.update(chunk)
+                print(f"sha256 {h.hexdigest()} expected {expected}")
+                if h.hexdigest() != expected:
+                    print("sha256 mismatch, not sending")
+                    sys.exit(1)
+            path = fname
         if path:
             if not os.path.isfile(path):
                 print(f"missing file: {path}")
