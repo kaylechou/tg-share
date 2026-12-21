@@ -1,0 +1,22 @@
+Pro Pages tool 1.2.0-beta.1 真机验收包下载链接
+（已实测可下载；TG 里文件超过 50MB 发不了本体，所以发链接。优先用备用线路直达，GitHub 为备用）
+
+【Windows 安装版】65,908,146 字节
+备用线路直达：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.1-windows-x64.exe
+GitHub：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.1/ProPagesTool-1.2.0-beta.1-windows-x64.exe
+
+【Windows 便携版】81,666,495 字节
+备用线路直达：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.1-windows-x64.zip
+GitHub：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.1/ProPagesTool-1.2.0-beta.1-windows-x64.zip
+
+【macOS 通用版】91,710,675 字节
+备用线路直达：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.1-macos-universal.zip
+GitHub：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.1/ProPagesTool-1.2.0-beta.1-macos-universal.zip
+
+未签名：Windows SmartScreen 点「更多信息」→「仍要运行」；Mac 右键打开，提示损坏时终端执行 xattr -cr "/Applications/Pro Pages tool.app" 后再右键打开。
