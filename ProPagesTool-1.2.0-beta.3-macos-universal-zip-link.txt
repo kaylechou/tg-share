@@ -1,0 +1,12 @@
+Pro Pages tool 1.2.0-beta.3（Qt 原生版验收版，pre-release，未签名）
+macOS 通用版（Intel/Apple Silicon，未签名，拖到「应用程序」后右键打开；提示已损坏在终端执行 xattr -cr "/Applications/Pro Pages tool.app" 后再右键打开）
+
+文件：ProPagesTool-1.2.0-beta.3-macos-universal.zip
+大小：92527646 字节
+sha256：da60a0c478455b367c90a1f5830dfadb1f57b967248f938ee736d8a9af227794
+
+下载链接：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.3/ProPagesTool-1.2.0-beta.3-macos-universal.zip
+
+Release 页：https://github.com/kaylechou/propresenter-lyric-tool-native/releases/tag/v1.2.0-beta.3
+本版修：快捷方式图标、装饰下拉加宽、滚动条 20px、开/关 VPN 实时适应、改歌词/设置实时生效。真机验收清单见 Release 说明。
