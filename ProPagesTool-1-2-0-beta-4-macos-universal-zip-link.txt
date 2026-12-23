@@ -1,0 +1,12 @@
+Pro Pages tool 1.2.0-beta.4（Qt 原生版验收版，pre-release，未签名）
+macOS 通用版（未签名，右键打开）
+
+文件：ProPagesTool-1.2.0-beta.4-macos-universal.zip
+大小：92565580 字节
+sha256：d3f743a999507e28ed8d3eb32e0c612a90928d7ccc177430b900e85970bfc844
+
+下载链接：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.4/ProPagesTool-1.2.0-beta.4-macos-universal.zip
+
+Release 页：https://github.com/kaylechou/propresenter-lyric-tool-native/releases/tag/v1.2.0-beta.4
+本版修：桌面图标双处重建、深度审计高/中/低20项、专有LICENSE。真机验收清单见 Release 说明。
