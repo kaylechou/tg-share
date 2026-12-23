@@ -1,0 +1,12 @@
+Pro Pages tool 1.2.0-beta.4（Qt 原生版验收版，pre-release，未签名）
+Windows 便携版（解压即用）
+
+文件：ProPagesTool-1.2.0-beta.4-windows-x64.zip
+大小：82407550 字节
+sha256：7612a3b9c23e91d03b2bb9db0bea042652f78670cc3765690c7b28be2ac6eefd
+
+下载链接：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.4/ProPagesTool-1.2.0-beta.4-windows-x64.zip
+
+Release 页：https://github.com/kaylechou/propresenter-lyric-tool-native/releases/tag/v1.2.0-beta.4
+本版修：桌面图标双处重建、深度审计高/中/低20项、专有LICENSE。真机验收清单见 Release 说明。
