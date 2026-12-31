@@ -1,0 +1,8 @@
+Pro Pages tool 1.2.0-beta.9（Qt 原生版验收版，pre-release，未签名）
+Windows 安装版（NSIS，未签名，SmartScreen 点「更多信息」→「仍要运行」）
+文件名：ProPagesTool-1.2.0-beta.9-windows-x64.exe
+大小：69437747 字节
+SHA-256：df58031c2e1e30334a3ca4436a3e94b07bcae5fc3d73b2ad7cb1bf50cb97340c
+下载：https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.9/ProPagesTool-1.2.0-beta.9-windows-x64.exe
+Release：https://github.com/kaylechou/propresenter-lyric-tool-native/releases/tag/v1.2.0-beta.9
+本版：整合审计 P0/P1 修复（大小写字段/色板同步/不跳页/拼音锚点/坏PDF/空歌词守卫）、默认字号歌词100歌名120、拼音描边可选默认关、分组主歌1/2/3、滚动按页+滚动文本分页（歌名歌词不滚）、启动进度百分比、预览框加大、更新含 beta、Mac 最低 macOS 12、VC 运行库随包。Win/Mac/ProPresenter 真机待复验。
