@@ -1,0 +1,53 @@
+微信视频号下载助手（WeChat Channels Downloader）v0.1.5 已发布（含 Mac 双架构包）
+
+本版：借鉴 res-downloader 可用项 + 首次 Mac 包
+1. 任务中心：暂停/继续/取消/重试/删除记录，持久历史（中断后已暂停恢复可续传）。
+2. 媒体多连接 Range 分片加速（连接数 1/4/8 可选，不支持 Range 自动回退，断点续传）；文件名模板 {title}{author}{date}{quality}。
+3. 音频格式 m4a/mp3/wav/flac 可选；可选标题/作者/封面写入输出元数据。
+4. 捕获封面缩略图+详情面板、搜索、多选下载、删除捕获、下载完成通知。
+5. macOS 双架构包（arm64 Apple Silicon / amd64 Intel，最低 macOS 12，FFmpeg 9.1 随包）。
+6. 修复静默卸载弹窗挂死。
+已装旧版直接装 0.1.5 覆盖即可，设置与三类下载路径保留；也可在软件内检查更新下载安装（含预览版）。
+
+发布页：
+https://github.com/kaylechou/wechat-channels-downloader/releases/tag/v0.1.5
+
+Windows 安装版（79,925,769 B，推荐）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.5/WCD-Setup-0.1.5.exe
+
+Windows 便携版（112,646,351 B，解压即用）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.5/WCD-portable-0.1.5.zip
+
+macOS Apple Silicon 版（81,865,976 B）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.5/WCD-0.1.5-macos-arm64.zip
+
+macOS Intel 版（81,506,603 B）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.5/WCD-0.1.5-macos-amd64.zip
+
+SHA-256：
+WCD-Setup-0.1.5.exe
+2fb68d917fc803943fea1994cda329086bd53e6ec1d2df667ace6f723307ca7e
+WCD-portable-0.1.5.zip
+1c0ee82db86eb849e7991b64aedad6977cac76389333f9a80052593bac73720e
+WCD-0.1.5-macos-arm64.zip
+13266db52a08bbaea358243d7dc29ca61c785793aa30ee1c27cd88a298ddefb0
+WCD-0.1.5-macos-amd64.zip
+f5d54af1b95e74872496279564419339598cd35a273ed26bee5e1a5ab4e0a89e
+
+安装方法：
+Windows：
+1. 下载安装版 exe，双击运行（无需管理员）。未签名，SmartScreen 拦截时点「更多信息 → 仍要运行」。
+2. 安装路径页可改：默认当前用户目录，可浏览改到其它盘/文件夹；升级记住上次路径。
+3. 便携版整包解压到一个文件夹运行，不要把 exe 单独拿出来。
+macOS：
+1. 按芯片选包（Apple Silicon 用 arm64，Intel 用 amd64），解压后把「微信视频号下载助手.app」拖到「应用程序」。
+2. 未签名未公证：首次右键点 app →「打开」；若提示已损坏，终端执行 xattr -cr "/Applications/微信视频号下载助手.app" 后再右键打开。
+3. Mac 版不随包 aria2c，核心原生分片下载兜底。
+
+使用：
+1. 打开软件点「一键检测」看四状态灯；渲染路径若是 LiteApp/未知，用菜单「设置 → 切换兼容模式」，完全退出重启微信后再检测。
+2. 点「开始捕获」，在微信里播放视频号，捕获列表出现后选清晰度下载/仅音频；任务可暂停/继续/取消/重试。
+3. 用完点「停止捕获」或「卸载证书并还原网络」。
+下载路径：界面三行分开设视频/音频/图片路径，各带浏览、自动保存。
+
+说明：真机待复验 Windows 四灯/捕获、Mac 双架构启动与捕获，如有问题导出诊断发回。
