@@ -1,0 +1,32 @@
+微信视频号下载助手（WeChat Channels Downloader）v0.1.3 已发布
+
+本版修复：版本号显示。0.1.2 包安装后标题与核心自报 0.1.0，现已改为版本号单一来源注入（核心/界面/安装程序同值），打包时实查自报版本；附带修复更新检查永远提示有新版。
+另含 0.1.2 的弹窗空白、微信自定义路径检测、FFmpeg 更新源修复，及 0.1.1 的安装程序中文乱码修复。已装旧版直接装 0.1.3 覆盖即可，设置与三类下载路径保留。装好后标题与日志应显示 0.1.3。
+
+发布页：
+https://github.com/kaylechou/wechat-channels-downloader/releases/tag/v0.1.3
+
+Windows 安装版（79,764,900 B，推荐）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.3/WCD-Setup-0.1.3.exe
+
+Windows 便携版（112,422,463 B，解压即用）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.3/WCD-portable-0.1.3.zip
+
+SHA-256：
+WCD-Setup-0.1.3.exe
+625819af745e19e070adf3a32253ac317cc35775dc83d4149894f16d2bf71023
+WCD-portable-0.1.3.zip
+123f58b10743c221039678d0c9f78f4185a01d09810cef99b4fb08ecf62aa038
+
+安装方法：
+1. 下载安装版 exe，双击运行（无需管理员）。未签名，SmartScreen 拦截时点「更多信息 → 仍要运行」。
+2. 安装路径页可改：默认装到当前用户目录，可浏览改到其它盘/文件夹；升级会记住上次路径。
+3. 便携版整包解压到一个文件夹运行，不要把 exe 单独拿出来。
+
+使用：
+1. 打开软件看四状态灯，点「一键检测」，确认微信版本已检测到。
+2. 点「开始捕获」，在微信里播放视频号，捕获列表出现后选清晰度下载/仅音频。
+3. 用完点「停止捕获」或「卸载证书还原网络」。
+下载路径：界面三行分开设视频/音频/图片路径，各带浏览、自动保存。
+
+说明：Windows 版；Mac 版未出。真机复验：标题/日志是否显示 0.1.3、弹窗是否可读、微信是否检测到、捕获是否成功，如有问题导出诊断发回。
