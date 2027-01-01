@@ -1,0 +1,86 @@
+Pro Pages tool 1.2.0-beta.9 全平台下载地址与安装方法
+（Qt 原生版验收版，pre-release，未签名；真机待复验）
+
+发布页（GitHub Releases）：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/tag/v1.2.0-beta.9
+
+==================================================
+一、Windows 安装版（推荐，64 位）
+==================================================
+文件名：ProPagesTool-1.2.0-beta.9-windows-x64.exe
+大小：69,437,747 字节（约 66.2 MB）
+SHA-256：df58031c2e1e30334a3ca4436a3e94b07bcae5fc3d73b2ad7cb1bf50cb97340c
+
+GitHub 直达：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.9/ProPagesTool-1.2.0-beta.9-windows-x64.exe
+
+Enzonic 镜像直达（GitHub 慢/打不开时用，须带 ?v=10）：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.9-windows-x64.exe?v=10
+
+安装方法：
+1. 下载上面的 .exe，双击运行。
+2. 未签名，Windows SmartScreen 可能拦截：点「更多信息」→「仍要运行」。
+3. 按安装向导下一步即可，可选安装目录；会创建桌面/开始菜单快捷方式。
+4. 安装完从桌面或开始菜单打开 Pro Pages tool。
+5. 升级旧版：直接运行新版安装包覆盖安装即可，不用先卸载。
+6. 卸载：Windows「设置 → 应用」里卸载，或开始菜单里的卸载项。
+
+==================================================
+二、Windows 便携版（免安装，64 位）
+==================================================
+文件名：ProPagesTool-1.2.0-beta.9-windows-x64.zip
+大小：88,176,134 字节（约 84.1 MB）
+SHA-256：bbe1f3b4afda52005befa2824de3e301d6c1f0a796e6376e64991e925a0440d2
+
+GitHub 直达：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.9/ProPagesTool-1.2.0-beta.9-windows-x64.zip
+
+Enzonic 镜像直达（须带 ?v=10）：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.9-windows-x64.zip?v=10
+
+使用方法：
+1. 下载 .zip，右键「全部解压缩」到一个文件夹（不要在压缩包里直接运行）。
+2. 打开解压后的文件夹，双击里面的 Pro Pages tool 程序（.exe）。
+3. exe 与同目录的其它文件不要拆开、不要单独拷走 exe，否则打不开。
+4. SmartScreen 拦截时同样点「更多信息」→「仍要运行」。
+5. 不用了直接删整个文件夹即可。
+
+==================================================
+三、macOS 通用版（Intel + Apple Silicon）
+==================================================
+文件名：ProPagesTool-1.2.0-beta.9-macos-universal.zip
+大小：97,661,992 字节（约 93.1 MB）
+SHA-256：acd1668a34118b092087d8447a92d3a108a01bd0a6144cf4e2d1d931d1178b66
+系统要求：macOS 12 或更高（beta.8 的 Mac 包实际要 macOS 15，低于 15 请用本版）。
+
+GitHub 直达：
+https://github.com/kaylechou/propresenter-lyric-tool-native/releases/download/v1.2.0-beta.9/ProPagesTool-1.2.0-beta.9-macos-universal.zip
+
+Enzonic 镜像直达（须带 ?v=10）：
+https://jksearch-express.enzonic.dev/download/ProPagesTool-1.2.0-beta.9-macos-universal.zip?v=10
+
+安装方法：
+1. 下载 .zip，双击解压，得到 Pro Pages tool.app。
+2. 把 Pro Pages tool.app 拖到「应用程序」文件夹。
+3. 未签名，不要直接双击：右键（或按住 Control 点）app →「打开」→ 再点「打开」。
+4. 若提示「已损坏，无法打开」：打开「终端」，执行下面一行后，再右键打开：
+   xattr -cr "/Applications/Pro Pages tool.app"
+5. 升级旧版：把新 app 拖进「应用程序」覆盖旧的即可。
+6. 卸载：把「应用程序」里的 Pro Pages tool.app 拖到废纸篓。
+
+==================================================
+四、校验（可选，确认下载没损坏）
+==================================================
+每件包在 GitHub 发布页都附同名 .sha256 文件。
+Windows：PowerShell 里运行  Get-FileHash .\文件名 -Algorithm SHA256
+macOS：终端里运行  shasum -a 256 文件名
+结果与上面对应 SHA-256 一致即完整。
+
+==================================================
+五、说明
+==================================================
+- 本版是 pre-release 验收版，未签名，所以 Windows/macOS 都会有安全提示，按上面步骤放行即可。
+- 工具内「检查更新」已含预览版 beta，装了 beta 版后可在工具里查新版；下载选线 GitHub → Enzonic 镜像 → 普鲁文 → 备用。
+- Enzonic 链接须带 ?v=10，不带参数在部分节点可能回旧的 404 缓存。
+- pluwen（file.pluwen.com 第 9 分享）待手动上传，上传后也可从那里下载。
+- Win/Mac/ProPresenter 真机仍待复验，遇到问题请反馈截图与版本。
