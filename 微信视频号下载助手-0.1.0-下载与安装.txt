@@ -1,0 +1,37 @@
+微信视频号下载助手（WeChat Channels Downloader）v0.1.0 已发布
+
+发布页：
+https://github.com/kaylechou/wechat-channels-downloader/releases/tag/v0.1.0
+
+Windows 安装版（79,739,114 B，推荐）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.0/WCD-Setup-0.1.0.exe
+
+Windows 便携版（112,410,065 B，解压即用）：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.0/WCD-portable-0.1.0.zip
+
+SHA-256 校验文件：
+https://github.com/kaylechou/wechat-channels-downloader/releases/download/v0.1.0/SHA256SUMS.txt
+WCD-Setup-0.1.0.exe
+9ef1d327ae005db704c628613315398a2938d52c19282028a154ea33cf4784a9
+WCD-portable-0.1.0.zip
+fc6078542c5ecff63e4b19953017d9a7ae6f44d195f2c314095493e70c509ba9
+
+安装方法：
+1. 下载安装版 exe，双击运行。未签名，SmartScreen 拦截时点「更多信息 → 仍要运行」。
+2. 安装路径页可改：默认装到当前用户目录（无需管理员），可浏览改到其它盘/文件夹；升级会记住上次路径。
+3. 便携版：整包解压到一个文件夹，运行里面的界面 exe，不要把 exe 单独拿出来（核心、FFmpeg、aria2c 都在同目录）。
+
+下载路径设置：
+界面里「下载路径设置」三行分开设：视频下载路径 / 音频下载路径 / 图片下载路径，各带「浏览…」，改完自动保存。
+默认：视频 ~/Videos/视频号，音频 ~/Music/视频号，图片 ~/Pictures/视频号。
+
+使用：
+1. 打开软件，先看四状态灯，点「一键检测」。
+2. 点「开始捕获」（会装本机证书信任+设系统代理，仅视频号域名解密，其余直通）。
+3. 在微信里播放视频号视频，捕获列表出现后选清晰度，点下载 / 仅音频。
+4. 用完点「停止捕获」或「卸载证书还原网络」，代理与信任会还原；卸载软件也会自动还原。
+
+说明：
+- 0.1.0 首版，Windows 版；Mac 版未出（FFmpeg 哈希未钉，按规则不出包）。
+- 真机微信捕获待实测验证；如捕获不到，导出诊断发回定位（已脱敏）。
+- 仅供个人备份：不绕付费/私密/权限、不批量搬运。
