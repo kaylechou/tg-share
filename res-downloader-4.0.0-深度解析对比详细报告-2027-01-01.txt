@@ -1,0 +1,599 @@
+res-downloader 4.0.0 深度解析对比详细报告
+日期：2027-01-01
+对比对象：putyy/res-downloader 4.0.0 与 微信视频号下载助手 0.1.4
+说明：样本静态解析，未运行；真机捕获成功率两边均未在用户机器证实。
+
+
+======================================================================
+一、对比结论
+======================================================================
+# res-downloader 4.0.0 深度解析对比（2027-01-01）
+
+样本：用户上传 `res-downloader_4.0.0_win_amd64.exe`（13MB，SHA256
+68231c3307481f26ae2a05892c113eb1802a8b32b8e70647a971ad6670dbf40e）+
+GitHub putyy/res-downloader（Apache-2.0，约 2.2 万 star，4.0.0 于
+2026-12-31 发布，master≈4.0.0 线）。全程静态解析，未运行样本。
+分报告：exe-static.md / repo-architecture.md / our-gap-inventory.md。
+
+## 一句话结论
+它强在「通用资源发现平台」：插件化多站点、任务中心、预览、HLS、
+CLI/MCP、体积小；我们强在「视频号专精闭环」：LiteApp 兼容模式自动
+备份还原、解密+音频一体、证书/代理安全边界与审计、组件官方原版
+内置更新。真机捕获可靠性两边都未在用户机器证实，且它有 beta.8
+开启抓取后微信登出/限制扫码 1 周的公开 issue（单例、因果未定）。
+
+## 逐项对比
+| 项 | res-downloader 4.0.0 | 微信视频号下载助手 0.1.4 |
+|---|---|---|
+| 定位 | 通用嗅探：视频号/小程序/抖音/快手/小红书/直播/m3u8/音乐，插件扩展 | 只做视频号视频/音频/封面个人备份 |
+| 技术栈 | Go 1.26 + Wails v3 + Vue/Naive，靠系统 WebView2（缺失在线装引导程序）；主程序 30.7MB 单文件 | Go 核心 + Qt6 界面双进程，Qt/FFmpeg/aria2c 随包 |
+| 安装包 | 13MB，NSIS 需管理员，装 Program Files，所有用户快捷方式；无 FFmpeg/aria2 随包 | 79.8MB，per-user 无需管理员可选路径，便携版；FFmpeg 官方原版+aria2c 随包 |
+| 签名 | 安装包/主程序均无 Authenticode | 同样未签名 |
+| 捕获 | goproxy MITM，系统代理 127.0.0.1:8899，通用资源识别+站点插件；视频号插件 JS 注入 channels 页面 hook get media/finderGetCommentDetail | 仅 3 个视频号域名 MITM、其余直通；详情接口递归解析 URL/decodeKey/清晰度/标题/作者/封面 |
+| 微信 4.2 LiteApp | 旧注入路径失效，靠 FAQ 手动改 engineConfig handleFinder，无自动处理 | 自动备份 engineConfig、菜单一键切兼容模式、可还原（0.1.4 待真机验） |
+| 解密 | 插件自带 decrypt.wasm（wat 公开），下载自动处理；本地解密须对应资源记录 | 原生 ISAAC64 前 128KB，公开向量验证；CLI 可独立 decrypt |
+| 音频 | 需自备 FFmpeg（引导下载），直播录制亦然 | FFmpeg 随包提取 m4a，工具内组件更新（哈希+冒烟+回滚） |
+| 任务管理 | 独立任务中心：暂停/继续/取消/重试/历史、集合父子任务、过期刷新、命名模板 | 薄：无暂停/取消/重试，历史内存 200 条关程序即丢，无批量/搜索 |
+| 预览 | 资源预览、HLS/直播预览 | 无封面缩略图/播放预览/详情面板 |
+| HLS/直播 | 内置 HLS 分片下载（AES-128 等）免 FFmpeg；直播 FLV 抓取、录制需 FFmpeg | 无 |
+| 插件 | 三类来源、JS(Goja)沙箱+WASM 处理器、权限/限额、商店更新回滚、开发工具链 | 无插件；规则 JSON 签名热更新框架（公钥未钉 fail-closed，未启用） |
+| CLI/MCP | resdctl + MCP 控制运行中桌面应用 | wcd CLI 七组命令 + loopback API 15 端点（token/Host/Origin 防护） |
+| 更新 | 应用内检查（清单式）+插件商店独立更新回滚 | 0.1.4 应用更新可下载安装（8 连接分片+续传+SHA256，待真机验）；组件更新框架同上 |
+| 下载加速 | 任务调度齐全（分片细节未亲验） | 媒体单连接 Range 续传；aria2c 随包未调用；多连接只用于应用更新 |
+| 安全边界 | 每机生成 CA 装系统信任；但主程序内嵌 goproxy 公开默认 CA 及配套私钥（是否运行时启用静态无法确证）；卸载不还原证书/代理 | CA 带 NameConstraints 限 3 域、按指纹卸载、代理事务状态机+崩溃自恢复、SSRF/rebinding 防护、脱敏诊断；停/关窗/卸载自动还原 |
+| 平台 | Win/macOS/Linux 均有包 | Win 已发；Mac 未出（FFmpeg 哈希 pending-pin）；Linux 无界面包 |
+| 许可证 | Apache-2.0+NOTICE（名称/Logo 不授权）；视频号插件独立仓标注冲突（Apache vs MIT），搬代码前须核 | 专有保留所有权利；第三方 GPL 组件见 NOTICE |
+
+## 风险提示（实证）
+- 4.0.0-beta.8 公开 issue #430：开启抓取、微信打开视频号后立即
+  登出，账号被限制扫码登录 1 周；当时只抓到图片。单例、因果未定，
+  但说明 JS 注入+全流量代理有触发风控的可能。我们只 MITM 3 域、
+  不注入页面，理论面更小，但同样未真机证伪，须明示用户。
+- 它卸载不还原根证书/系统代理，异常退出残留需手动处理；我们
+  这块已做事务还原，是可讲清的差异点。
+- 内嵌公开默认 CA 私钥：若运行时误用，任何人可伪造其信任的
+  证书；静态无法确证是否启用，不下断言。
+
+## 值得借鉴（按性价比，需用户定）
+1. 任务中心补齐：暂停/取消/重试+持久历史（SQLite/bbolt）+批量多选。
+2. 资源预览：封面缩略图+详情面板（标题/作者/时长/清晰度已有数据）。
+3. 媒体下载复用更新的多连接分片下载器（aria2c 随包不调用可裁，
+   或真调用，二选一）。
+4. 文件名模板+重名降级（它有命名模板，我们只有重名编号）。
+5. 体积裁剪：ffprobe/Qt translations 可裁；FFmpeg 是否继续随包
+   与「官方原版内置更新」定案冲突，需用户决策——它 13MB 的代价
+   是用户自备 FFmpeg+WebView2 在线装。
+6. 插件化/多站点/HLS/直播：与个人备份定位冲突，默认不做；
+   若要扩，先定定位再谈。
+7. MCP 控制面：我们已有 loopback API，加 MCP 适配层成本低，
+   但需求未明，排后。
+
+## 未验
+未运行样本、未真机安装对比捕获成功率；decrypt.wasm 算法未逐行核；
+默认 CA 是否启用未确证；我们 0.1.4 四绿/菜单/更新安装/双路径
+捕获待用户真机复验。结论不声称谁捕获更稳。
+
+
+======================================================================
+二、安装包静态解析
+======================================================================
+# res-downloader 4.0.0 Windows 安装包静态解析
+
+- 对象：`~/workspace/user/files/res-downloader_4.0.0_win_amd64_1_sm2c.exe`
+- 大小 13,206,485 字节，SHA256 `68231c3307481f26ae2a05892c113eb1802a8b32b8e70647a971ad6670dbf40e`（与任务给定一致）
+- 方法：未运行、未联网。本机无 7z/osslsigncode/pefile；自写 Python 解析器全部经 `/opt/hatch/bin/run-sandboxed` 运行（只读输入、无网络），解析 PE 头/资源/导入、NSIS firstheader、zlib 原始流解压 NSIS 头部与数据块、指令表与字符串表、Go buildinfo、字符串标记。脚本与中间输出在本目录（`explore.py`、`try4.py`、`entries.py`、`analyze_pe.py`、`markers.py`、`buildinfo.py`、`uninst.py`、`embedded.py`、`misc.py`、`cert.py`、`sig.py`、`internal.py`，输出在 `out/`，解出的数据块在 `out/extracted/file0..7.bin`）。
+
+## 结论先行
+
+这是 **NSIS 3.13（Unicode，zlib 压缩）** 打包的 Wails 应用安装包，属「系统 WebView2」变体：主程序是 **Go 1.26.0 + Wails v3.1.0** 的 x64 GUI 程序（30.7 MB，前端 Vue/Naive UI 内嵌，靠系统 WebView2 Runtime 渲染）；包内**没有** FFmpeg、aria2、Fixed WebView2 Runtime，只有微软 WebView2 在线引导程序（缺 Runtime 时静默联网安装）、两个 NSIS 插件 DLL 和卸载器数据。安装器与主程序**均无 Authenticode 签名**，只有微软引导程序带签名（未做链验证）。安装需管理员，默认装到 Program Files 下双层 `res-downloader\res-downloader`，写 HKLM 卸载项与自有安装记录、建开始菜单+桌面快捷方式；卸载逻辑带较强的路径/记录校验，不删用户数据、不卸系统 WebView2。主程序内嵌官方微信视频号插件（JS + decrypt.wasm，经 goja/wazero 执行）、goproxy MITM 代理（含 goproxy 库自带的默认 CA 证书与私钥，见风险节）、MCP/自动化与本地 HTTP 控制面等模块。
+
+## 1. 外层 PE（NSIS stub）
+
+- PE32 GUI、Intel 80386（x86 stub），5 节：`.text/.rdata/.data/.ndata/.rsrc`；PE 本体 103,936 字节，其后 overlay 13,102,549 字节即 NSIS 数据。
+- COFF 时间戳 1790522928（2026-09-27 UTC）——与包内文件时间（2026-12-31）不一致，应为 NSIS stub 自身构建时间，不代表打包时间。
+- Manifest：`Nullsoft.NSIS.exehead`、描述「Nullsoft Install System v3.13」、`requestedExecutionLevel=requireAdministrator`、Common-Controls 6.0、DPI aware、支持 Win7–Win10 的 supportedOS GUID。
+- 版本资源：CompanyName/ProductName `res-downloader`，FileDescription `res-downloader Installer`，FileVersion/ProductVersion `4.0.0`，LegalCopyright「Copyright © 2023」。
+- 资源：6 个图标（最大 40,014 字节，含 PNG 图标）、4 个对话框、图标组、版本、manifest；无其它嵌入文件。
+- 导入为典型 NSIS exehead：ADVAPI32 注册表、SHELL32、ole32、COMCTL32、USER32、GDI32、KERNEL32（含 CreateProcessW、MoveFileExW、WritePrivateProfileStringW 等）。
+- 签名：数据目录证书表（dir[4]）为 0，**无 Authenticode 签名**。
+
+## 2. NSIS 结构
+
+- firstheader 在偏移 103,936（0x19600）：flags=0、sig=0xDEADBEEF、`NullsoftInst`、length_of_header=40,924、length_of_all_following_data=13,102,549。
+- 头部：存储 7,017 字节（高位压缩标记），zlib 原始 deflate 解出恰好 40,924 字节。头部块表：5 页、1 个 section、984 条指令（每条 28 字节）、字符串表 10,306 字节（UTF-16LE，286 条）、1 个语言表（1033 英文，MUI 英文文案）、无 ctlcolors/bgfont。section 代码入口为指令 653、长 311 条、size_kb=31,693。
+- 数据块自偏移 110,985 起顺序排列 8 项（每项 u32 长度+压缩标记，随后 zlib 原始流；卸载器数据一项为未压缩存储），末尾 4 字节为 NSIS 完整性校验尾（非全文件标准 CRC32，未进一步验证算法）。
+- 指令 opcode 按 NSIS 语义由参数/字符串引用交叉确认：20=ExtractFile、21=Delete、23=RMDir、41=ExecWait、44=插件 CallInstDLL、45=CreateShortcut、48=WriteINIStr、49=ReadINIStr、50=DeleteReg、51=WriteReg、52=ReadReg、53=EnumRegValue、54/55=FileClose/FileOpen、59/60/61=FindClose/FindNext/FindFirst、62=WriteUninstaller 等。变量编码 `\x03`+（0x8080+序号），如 21=$INSTDIR、26=$PLUGINSDIR；shell 文件夹编码为 CSIDL 对（如 0x1702=$SMPROGRAMS、0x1910=$DESKTOP，据 CSIDL user/common 对推断）。
+
+### 内含文件清单（数据块顺序）
+
+| # | 数据偏移 | 存储 | 解出大小 | SHA256（前16） | 身份（由 ExtractFile/WriteUninstaller 指令确认） |
+|---|---|---|---|---|---|
+| 0 | 0 | 7,091 | 12,288 | afe032f942e2ed0b | `$PLUGINSDIR\System.dll`（NSIS System 插件，x86 DLL，导出 Alloc/Call/Copy/Free/Get/Int64Op/Store/StrAlloc） |
+| 1 | 7,095 | 8,449 | 15,872 | a778d3d9855d5c28 | `$PLUGINSDIR\InstallOptions.dll`（导出 dialog/initDialog/make_unicode/show） |
+| 2 | 15,548 | 134 | 211 | d95aed234f932a1c | `$PLUGINSDIR\ioSpecial.ini`（自定义页布局，3 字段：bitmap+2 label；运行时改写为 5 字段加 2 个单选按钮） |
+| 3 | 15,686 | 1,884 | 26,494 | 3ad2dc318056d0a2 | `$PLUGINSDIR\modern-wizard.bmp`（164×314×4bpp MUI 向导图） |
+| 4 | 17,574 | 1,694,774 | 1,793,816 | 7ebc4ce80143ef89 | `MicrosoftEdgeWebview2Setup.exe`（见 §4，解压到 `$PLUGINSDIR\webview2bootstrapper\` 后 ExecWait） |
+| 5 | 1,712,352 | 11,308,433 | 30,659,584 | 49d4aae739d16046 | `res-downloader.exe` 主程序（见 §3，ExtractFile 指令 711，目标为 $OUTDIR 下该名） |
+| 6 | 13,020,789 | 64,192 | 64,513 | 5c7b37c64c88410f | WriteUninstaller 的图标/资源数据（内含 6 个 PNG 图标，与安装器图标资源同组；非独立文件） |
+| 7 | 13,084,985 | 10,507（未压缩） | 10,507 | e06d0f10d2c2654f | 卸载器 NSIS 数据（firstheader flags=1，头部解出 19,346 字节，413 条指令，数据块仅再含一份 System.dll） |
+
+即：**真正落盘到安装目录的只有 `res-downloader.exe`、`uninstall.exe`，外加安装器生成的 `.res-downloader-install.ini` 与 `.res-downloader-system-webview2` 标记文件**（见 §5）。无 FFmpeg/aria2/证书文件/插件目录随包落盘。
+
+包内文件时间（ExtractFile 的 FILETIME 参数）：主程序与 WebView2 引导程序均为 2026-12-31（UTC 13:26 / 13:23）；ioSpecial.ini 2007 年、modern-wizard.bmp 2003 年为 NSIS/MUI 素材原始时间。
+
+## 3. 主程序技术栈（file5，30,659,584 字节）
+
+- PE32+ x86-64 GUI，9 节（`.text` 11.8 MB、`.rdata` 16.1 MB、`.data` 虚拟 34 MB/原始 2.1 MB、`.pdata/.xdata/.idata/.reloc/.symtab/.rsrc`），COFF 时间戳 0，overlay 0，证书表 0（**无签名**），manifest `asInvoker`、assemblyIdentity `com.putyy.res-downloader` 4.0.0.0、permonitorv2 DPI。
+- 版本资源：FileDescription/Comments「A resource downloader with network capture and fast downloads」，Company/Product `res-downloader`，版本 4.0.0。
+- 导入仅 kernel32.dll 48 个函数（Go 运行时典型形态，其余 DLL 运行时动态加载）；资源仅图标组+版本+manifest。
+- **Go buildinfo**（偏移 0x1A9A800）：`go1.26.0`，path/mod `res-downloader (devel)`，build 设置 `-tags=production`、`CGO_ENABLED=0`、`GOOS=windows GOARCH=amd64 GOAMD64=v1`、`-trimpath=true`。
+- 关键依赖（buildinfo 全表见 `out/buildinfo.txt`，共 25 个 dep）：`github.com/wailsapp/wails/v3 v3.1.0`、`github.com/elazarl/goproxy v1.7.2`、`github.com/dop251/goja`（2026-12-18 伪版本，JS 引擎）、`github.com/tetratelabs/wazero v1.12.0`（WASM 运行时）、`github.com/modelcontextprotocol/go-sdk v1.6.1`（MCP）、`go.etcd.io/bbolt v1.3.12`（嵌入式 KV）、`github.com/rs/zerolog`、`gopkg.in/yaml.v3`、`golang.org/x/{net,oauth2,sys,text}` 等。**不是 Electron/Qt**（electron 字样仅 2 处无关字符串，Qt 为随机字节）；Wails v3 + 系统 WebView2 渲染，前端含 Vue、Naive UI 字样与 `wails.localhost`。
+- 内部包结构（符号名抽取，见 `out/internal.txt`）：`internal/{app,automation(+mcp),capture,config,control,download,events,httpapi,logging,media,metadata,model,naming,netproxy,operation,plugin(+native),proxy,resource,rules,server,system,updates}`——自研下载引擎/HLS 执行器、抓包、插件系统、本地 HTTP API、自动化/MCP、更新器一应俱全。
+- **FFmpeg**：仅引用不随包。字符串有 `ffmpegPath/FFmpegPath` 配置、`RunFFmpeg/SatisfiesFFmpeg/acquireFFmpegHLS`、`media.ffmpeg.network`、指向 `https://ffmpeg.org/download.html` 的引导文案；主程序内无第二个 MZ/PE（MZ 标记仅偏移 0 一处），无 aria2 任何字样（0 处）。即 FFmpeg/FFprobe 需用户自备或按引导安装，HLS/直播靠外部 ffmpeg 执行。
+- **插件**：内嵌官方插件 `official.wechat`（WeChat Channels/微信视频号，作者 putyy，仓库 `github.com/putyy/resd-plugin-wechat`）的 manifest/JS 页面脚本（注入 `channels.weixin.qq.com` 页面、向本地 `/res-downloader/wechat` 上报）与 `decrypt.wasm` 入口（WASM 魔数在包内多处）；插件系统支持外部插件安装/回滚/校验（`installPluginFile/loadExternalPlugin/loadOfficialPlugin` 等符号），JS 插件跑 goja、WASM 插件跑 wazero。
+- **证书/MITM**：`internal/proxy` + goproxy + `internal/system/certificate`，有 `InstallCertificate/UninstallCertificate/IsCertificateInstalled`、系统代理开关（`OpenSystemProxy/UnsetSystemProxy`、注册表代理状态）等符号；主程序 `.data` 内嵌一张 PEM 证书（DER 1,528 字节，SHA256 `4ca2f57b…ef4f6`，主题含 GoProxy/goproxy.github.io/elazarl@gmail.com，有效期字符串 2017-04-05 至 2037-03-31）及配套 RSA 私钥（DER 2,348 字节，内容未导出）——这是 goproxy 库自带的**公开默认 CA**。它是否被实际用作安装到系统的根证书、还是仅库代码带入而运行时另行生成，静态字符串无法确证（见未验项）；若用默认 CA，任何人都能用公开私钥伪造该 CA 签发的证书，属显著风险点。
+- 其它内嵌：前端资产（HTML/JS/CSS，含中英 i18n）、PNG 图标数处、ZIP 魔数 3 处（疑为插件/更新包处理代码或内嵌小包，未逐一解）、bbolt 存储。URL 字样含 `putyy.github.io/res-downloader` 指南、`github.com/putyy/res-downloader`、`res.putyy.com`、`channels.weixin.qq.com/web/pages/live`、本地 `127.0.0.1` 控制面等。
+
+## 4. WebView2 引导程序（file4，1,793,816 字节）
+
+- PE32 x86 GUI，版本资源：Microsoft Corporation，FileDescription「Microsoft Edge Update Setup」，FileVersion 1.3.143.57，OriginalFilename `MicrosoftEdgeUpdateSetup.exe`；资源含 1.59 MB 的 2800 型载荷与 90 余种语言字符串。
+- **带 Authenticode 签名**：证书表偏移 1,782,784、大小 11,032，WIN_CERTIFICATE revision 0x200、type 2（PKCS_SIGNED_DATA），证书字符串含 Microsoft Corporation / Microsoft Code Signing PCA 2011 / Microsoft Root Certificate Authority 2011 / Microsoft Time-Stamp Service，签名内嵌 `MSEDGE_appguid={F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}&appname=Microsoft%20Edge%20Webview2%20Runtime&needsadmin=true`。仅确认签名存在与证书主体字样，未验签（无 osslsigncode，未核哈希/链/时间戳有效性）。
+- 安装器逻辑：先查 HKLM `SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-…}` 的 `pv`（及 HKCU 同名键），缺失才把引导程序解到 `$PLUGINSDIR\webview2bootstrapper\` 并 `ExecWait '"…\MicrosoftEdgeWebview2Setup.exe" /silent /install'`，事后复查 `pv`，失败弹「WebView2 Runtime installation failed. Check the network or use the Fixed WebView2 release package.」——即**在线安装、需要网络**；本包不是 Fixed Runtime 离线包。成功后在安装目录写空标记文件 `.res-downloader-system-webview2` 表明使用系统 Runtime。
+- 升级清理：安装前按注册表 `…\Installer\RuntimeFiles\<$INSTDIR>` 枚举旧版 Fixed Runtime 文件清单并逐个删除（带路径穿越/链接校验），删不掉则中止并保留记录——说明旧版本或 Fixed 变体曾把 Runtime 文件装进 `WebView2Runtime\` 子目录并登记。
+
+## 5. 安装动作（984 条指令静态还原）
+
+- 页面：5 页（MUI 欢迎/自定义选项/目录/安装/完成形态；自定义页用 InstallOptions + ioSpecial.ini，含 2 个单选按钮，默认选第一个，文案为 LangString 引用、未完全还原，疑为安装模式类选项）。
+- 前置检查：架构必须 amd64（IsWow64Process2 + KUSER_SHARED_DATA 0x7FFE002E 读机器类型，不符弹「Supports: amd64」）、Windows 10/Server 2016 及以上、SetShellVarContext admin；安装目录校验很严：拒绝系统文件夹（WINDIR/SYSTEM/Program Files/AppData/桌面/开始菜单等一串 shell 文件夹比对）、拒绝目录链接（GetFileAttributes 查 reparse）、目标须为空文件夹或已登记的本产品安装目录（比对注册表 UninstallString/DisplayIcon 与 Pending 记录），否则中止且不写文件。
+- 默认安装路径：头部 install_directory 指向 `<shell 0x31c1>\res-downloader\res-downloader`，即推断为 `$PROGRAMFILES64\res-downloader\res-downloader`（publisher 与 product 同名双层，Wails NSIS 模板形态；shell 编码为推断，未真机验证）。注册表 InstallDir 记录键未启用（头部相关字段为 -1/空），靠自有记录（见下）。
+- 落盘：`res-downloader.exe`（覆盖安装）、`uninstall.exe`（WriteUninstaller，图标取自 file6）、`.res-downloader-system-webview2` 空标记、`.res-downloader-install.ini`（[Installation] Product/Location/Schema=1，Product 值经 LangString 解析未还原字面）；WebView2 缺失时另行在线装系统 Runtime（见 §4）。
+- 快捷方式：`$SMPROGRAMS\res-downloader.lnk` 与 `$DESKTOP\res-downloader.lnk`（admin 上下文，即所有用户开始菜单程序组与公共桌面），目标均为 `$INSTDIR\res-downloader.exe`，无参数/图标/工作目录参数（指令其余参数为 0）。
+- 注册表（均为 HKLM，root 参数 0x80000002）：
+  - `Software\Microsoft\Windows\CurrentVersion\Uninstall\res-downloaderres-downloader`：Publisher、DisplayName（LangString 值）、DisplayVersion=4.0.0、DisplayIcon=`$INSTDIR\res-downloader.exe`、UninstallString=`"$INSTDIR\uninstall.exe"`、QuietUninstallString=`"$INSTDIR\uninstall.exe" /S`、InstallLocation=`$INSTDIR`、EstimatedSize（DWORD，安装后遍历目录算总大小写入）。
+  - `Software\res-downloader\res-downloader\Installer\Pending`：值名=`$INSTDIR`、值 `1`（安装开始时写入作待完成标记，成功后删除该值，键空则删键）。
+  - `Software\res-downloader\res-downloader\Installer\RuntimeFiles\<$INSTDIR>`：旧 Fixed Runtime 文件清单（本变体只读/清理，不新增）。
+  - 只读检查 EdgeUpdate Clients 键的 `pv`（HKLM WOW6432Node 与 HKCU）。
+- 无服务、无驱动、无计划任务、无开机自启、无防火墙规则类指令；ExecWait 仅用于 WebView2 引导程序一处。插件 DLL 只解到 `$PLUGINSDIR` 临时目录用后由 NSIS 清理。
+
+## 6. 卸载动作（卸载器 413 条指令）
+
+- 入口校验：先验安装记录——注册表 InstallLocation/UninstallString 与 `.res-downloader-install.ini` 的 Product/Location/Schema 须与当前文件夹匹配，否则弹「The installation record is missing or does not match this folder…」并**不删任何文件**中止；同样拒绝系统文件夹/目录链接路径。
+- 删除：按 RuntimeFiles 清单删 `WebView2Runtime\` 旧文件；删 `res-downloader.exe`、开始菜单与桌面两个 `res-downloader.lnk`、`.res-downloader-system-webview2`、`.res-downloader-install.ini`、`uninstall.exe` 本身；删 HKLM Uninstall 键、Pending 值（空键删除）、RuntimeFiles 记录；最后 RMDir 安装目录（非递归强删形态，目录非空则保留）。删不掉时保留记录以便重试并提示关程序重试。
+- 不删：用户数据/配置目录（卸载字符串中无 AppData 等路径）、系统 WebView2 Runtime、主程序运行时可能安装的根证书/系统代理设置（卸载器内无相关指令——若主程序装过 CA 证书或改过系统代理，卸载器不会还原，静态所见如此）。
+
+## 7. 签名状态汇总
+
+| 对象 | Authenticode |
+|---|---|
+| 安装包外层 | 无（证书表 0） |
+| 主程序 res-downloader.exe | 无（证书表 0） |
+| System.dll / InstallOptions.dll | 无（证书表 0） |
+| MicrosoftEdgeWebview2Setup.exe | 有，11,032 字节 PKCS#7，微软代码签名证书链字样（未验签） |
+
+## 8. 未验项 / 局限
+
+- 未运行、未联网、未真机安装：默认路径中 shell 文件夹 0x31c1=$PROGRAMFILES64、快捷方式 shell 编码、自定义页两个单选按钮文案、Publisher/DisplayName 的 LangString 字面值均为推断或未还原；实际落盘、UAC、WebView2 在线安装结果未验。
+- 微软引导程序签名只确认存在与主体字样，未做哈希/证书链/时间戳/吊销验证；NSIS 尾部 4 字节完整性校验未验证算法与是否匹配。
+- goproxy 默认 CA 私钥是否被运行时实际使用（安装为系统根证书）未确证；主程序运行时行为（抓包注入、证书安装、系统代理、MCP/HTTP 控制面暴露面、更新通道）仅由符号/字符串推断，未动态验证。
+- 主程序内 ZIP 魔数 3 处、前端资产清单、decrypt.wasm 本体未逐一提取解析；Go 符号为未剥离状态（.symtab/函数名齐全），但未做反汇编级审计。
+- COFF/文件时间均为包内自报值（2026 年），未与外部来源核对；版本号 4.0.0 为自报，未核对发布渠道。
+
+
+======================================================================
+三、仓库架构解析
+======================================================================
+# putyy/res-downloader 架构与功能解析
+
+> 调查日期：2027-01-01（Asia/Shanghai）。方法：仅用 browser.search / browser.open 读 GitHub 仓库页、仓库内 docs、官网文档 res.putyy.com、独立插件仓库与公开索引；未用 exec 联网，未下载/运行 exe，未读源码逐行审计（GitHub 文本抓取只给 README/docs/目录与部分页面）。
+> 用户给的链接：https://github.com/putyy/res-downloader
+
+## 0. 版本口径（最重要，先分清）
+
+| 对象 | 证据 | 结论 |
+|---|---|---|
+| 仓库当前 master | GitHub 仓库页（2027-01-01 抓取）：default branch `master`，current commit `f11195b4bdfb747b619e6cd6d9032db780bf6e7b`，210 commits，22,106 stars，Apache-2.0，34 releases/tags | 本文“当前版/master”指这一快照 |
+| 最新正式版 | 多个索引一致：Release **4.0.0 于 2026-12-31 发布**（约 13:30），是 newest release；Releases 页顶部资产 13 件、时间戳 2026-12-31T13:22–13:29Z，含约 304 MB 的 fixed-WebView2 类大包与 8–83 MB 常规包 | **4.0.0 即当前最新版**，不是旧版；master 与 4.0.0 同日（last push 2026-12-31），大概率 master ≈ 4.0.0 发布线，但网页抓取无法证明 exe 与 master 逐字节同源 |
+| 4.0.0 之前的线 | 3.1.3 为此前稳定版（索引称 2025-12-30）；4.0.0-beta.1…beta.8 为 2026 年预发布（beta.8 约 2026-11-11）；Win7 只能用旧归档 2.3.0 | 4.0 是大版本重构线（插件化/Wails v3/CLI-MCP/任务中心），不是 3.x 小修 |
+| 官网 docs | res.putyy.com 文档与 master 的 `docs/zh/...` 对应，抓取时已含 4.0.0 包名示例、微信 4.2.x FAQ、CLI/MCP、业务操作等 | 文档可能比 4.0.0 exe 略新（发布后补文档）；凡只在 docs 出现、未在 release/beta 实证的功能，本文标「master/docs」而非「4.0.0 exe 已验」 |
+| 确属 4.0 线已实证 | beta.6 教程实测：安装证书、127.0.0.1:8899、获取资源/开启抓取、下载任务页、插件管理；beta.8 issue 实证：`official.wechat 1.0.6`、默认 captureMode=playback、系统代理 127.0.0.1:8899；beta.8 资产含 win_amd64 / win_arm64 / fixed_webview2 | 插件化视频号、播放抓取、任务页在 beta 期已落地，4.0.0 正式版承接此线（合理推断，未亲验 exe） |
+
+**风险提示（beta 实证）**：GitHub issue #430 报告 4.0.0-beta.8 在 Win10 + 微信 3.9.x 下开启抓取打开视频号后微信被登出、账号限制扫码登录 1 周。单例报告、因果未定，但说明「系统代理 + MITM + 页面注入」对微信风控并非零风险，借鉴时须把账号风险写进产品提示，不能只讲技术可行。
+
+## 1. 产品定位与功能面（master README）
+
+- 名称：res-downloader / 爱享素材下载器；跨平台（Windows/macOS/Linux）资源发现与下载工具，Go + Wails。
+- 资源类型：视频/音频/图片/M3U8/直播流等；捕获浏览器、手机、桌面应用的 HTTP/HTTPS 资源。
+- 站点适配：**预装微信视频号插件**；抖音等站点靠插件商店扩展（README 原话口径）。仓库描述仍列视频号、小程序、抖音、快手、小红书、直播流、m3u8、酷狗、QQ 音乐——但 4.0 架构下这些不再全是宿主内置，专用识别下沉到插件，通用嗅探兜底。
+- 任务中心：独立管理进度、暂停、继续、取消、重试、历史。
+- CLI/MCP：命令或 Agent 调用插件能力、管理资源和下载，**需桌面应用保持运行**。
+- HLS 与直播：M3U8 点播预览与下载；配 FFmpeg 后录直播。
+- 下载渠道：GitHub Releases + 蓝奏云（密码见 README）；另有 Mini 版（putyy/resd-mini，旧式 Go 插件接口，见 §5 对照）与旧版归档。
+
+## 2. 总体架构（master/docs/architecture）
+
+Wails v3 桌面应用：Vue（+Pinia、Naive UI）前端做交互与状态，Go 后端做本地代理、证书与系统集成、资源识别、插件运行、下载任务。核心思想：**版本化插件协议**把易变的网站逻辑移出宿主。
+
+```
+浏览器/手机/桌面应用 ──HTTP/HTTPS 代理──► server.Gateway（统一 Host:Port 监听）
+                                            ├─ 本地 /api ─► httpapi.Server
+                                            └─ 其他 ─────► proxy.Engine（goproxy, MITM）
+                                                              │ Observation
+                                                              ▼
+                                          plugin.PluginManager（内置通用识别器
+                                            + 内嵌官方插件 + 用户插件）
+                                                              │ ResourceCandidate
+                                                              ▼
+                              Runtime 业务服务：resource.Resource / download.Scheduler
+                                            / media.Engine / system.Setup / operation.Service
+                                                              │ HTTP 响应 / Wails 事件
+                                                              ▼
+                              Vue+Pinia 前端：资源列表、任务中心、插件管理、系统设置
+CLI/MCP ─► internal/automation ─► internal/control ─► httpapi.ControlHandler ─► 同上业务服务
+```
+
+关键模块与职责：
+
+| 模块 | 职责 |
+|---|---|
+| `internal/app.Runtime` | 组合根：构造期只备配置/日志/事件；Wails 单实例检查后才初始化证书、捕获缓存、资源库、插件、任务库、代理、HTTP；管理启动/关闭顺序、更新交接 |
+| `server.Gateway` | 统一监听，本地 API 与代理流量分流（同端口，默认 127.0.0.1:8899） |
+| `proxy.Engine` | HTTP 代理 + HTTPS MITM（goproxy），产出版本化 Observation；请求/响应 Body 读取后把前缀接回原流，不破坏客户端消费 |
+| `internal/rules` | CONNECT 阶段按域名决定 MITM 还是直接透传（TLS 拦截策略）；此阶段只有主机信息，MIME/类型匹配在观察阶段 |
+| `plugin.PluginManager` | 加载插件、执行观察钩子、跨请求关联、刷新地址、生成下载计划 |
+| `resource.Resource` | 资源目录、规范化/关联/持久化（`resources.db`，BoltDB 系）、执行下载计划与命名/输出安装 |
+| `download.Scheduler` + `PlanRunner` | 任务持久化（`tasks.db`）、并发工作协程、暂停/恢复/重试/取消；PlanRunner 执行计划的输入获取（HTTP/HLS/捕获文件/FFmpeg/WASM）→ 处理 → 原子安装到最终路径 |
+| `capture.Store` | `capture-cache/` 暂存代理/页面脚本/插件写入的字节，供下载计划读取（可按范围写/追加片段） |
+| `media.Engine` | 调用户配置的 FFmpeg/FFprobe：转封装、合并、录制、抽音频；**不内置 FFmpeg** |
+| `system.Setup` | 设备证书、系统代理的 Win/mac/Linux 平台实现 |
+| `operation.Service` | 插件「业务操作」：发现、页面会话选择、单次/批量、调度、取消、历史、结果/产物；独立 `operations.db`（摘要默认 7 天、结果 2 小时）；存储不可用时拒绝操作、不降级假成功 |
+| `control.Server` + `automation` | CLI/MCP 本机控制入口（见 §8） |
+| `events.Emitter` | 单一 Wails `event` 通道 `{type,data}` 推资源/任务变化；Pinia 分发 |
+
+前后端三通道：Wails Bind（少量启动能力：应用信息、配置快照、API Session Token、重置）；本地 HTTP API（资源/预览/任务/插件/证书/设置，除少数公开证书下载与 HLS 预览外需本次启动随机 Bearer Token + 来源/方法校验）；Wails 事件。内嵌前端经同源 `/api` 访问，预览走同一网关 Host:Port。
+
+生命周期细节值得借鉴：单实例唤起已有窗口；启动超时报错退出；初始化失败释放已建资源；退出时关自动化入口、删连接文件、恢复系统代理、停网关与调度器；调度器重启恢复：等待中任务重新排队，解析/下载/处理中任务标「已中断」待用户决定，不假装续跑；改端口/重置的新进程等旧进程退出；更新助手与 CLI/MCP 不进单实例流程。
+
+数据落点（用户配置目录）：`config.json`（原子更新）、`logs/app.log`（10 MiB×5、清 7 天前备份）、`mitm-ca.crt/.key`、`resources.db`、`tasks.db`、`operations.db`、`control/session.json`、`capture-cache/`、`plugins/` + `plugin-state/settings/removed/sources.json` + `plugin-backups/`（一次回滚副本）。资源/任务库打不开时退化内存态保启动（状态不跨重启）；操作库不退化。
+
+目录：`frontend/`、`internal/{app,server,control,automation,httpapi,proxy,rules,plugin,operation,resource,download,capture,media,system,config,events,model,naming,logging}`、`examples/plugins/`、`plugins/`（独立插件本地工作区，默认不随宿主提交/打包）、`cmd/githubctl`（生成正式版更新信息与扩展商店索引）、`cmd/resdctl`（独立构建的 CLI/MCP 客户端，仍依赖桌面应用）、`build/`（Wails 平台配置/图标/安装包，含 `bundled-plugins.json`）、`docs/`。
+
+## 3. 代理 / MITM / 证书方式
+
+- 本机默认代理 `127.0.0.1:8899`，监听地址/端口可改（端口 1025–65534，改后重启）；手机接入改 `0.0.0.0` + 手机填电脑局域网 IP:端口 + 手机单独装证书并信任（同网）。
+- 开启抓取时接管**系统代理**；正常退出恢复接管前设置（Windows 恢复开关/地址；macOS 按网络服务分别恢复 HTTP/HTTPS；Linux GNOME 恢复地址/认证开关/模式）；若用户或其它代理软件已改当前配置则保留不还原；macOS 已有需认证代理时保留并提示手动连接，避免覆盖无法恢复的凭据；异常退出可能残留系统代理，需手动恢复——这是该路线固有售后点。
+- 证书：**每台设备本机生成** MITM CA（`mitm-ca.crt/.key`），首次引导安装到系统信任库（Windows UAC、mac/Linux 输密码；Linux 同步浏览器共享证书库、独立库应用手动导入，缺 `certutil` 需补依赖）；历史版本旧共享证书做一次迁移清理检查；常规升级保留证书与设置；重置/清理缓存会清证书。私钥只在本机——但装根 CA 等于授权该应用解密全部 HTTPS，安全提示必须明示。
+- TLS 拦截策略：域名级「解密并捕获 / 直接透传」，可排除子域名，多条命中后者生效；透传域名不解密不捕获（解决 Reddit 等 MITM 兼容问题，也给用户隐私逃生口）。部分应用不支持代理抓取，证书/代理都对也抓不到（证书锁定/不走系统代理）。
+- 上游代理：可填 http/https 上游（与其它代理工具串联）；「下载代理」开关决定下载、更新检查、安装包下载是否走上游；更新请求的代理解析独立在 `internal/netproxy/`。
+- 观察最小化：只有匹配规则+权限需要才读 Body，且受 `bodyLimit` 限；插件观察默认不改变代理传输，显式申请且校验通过才改响应。
+
+## 4. 插件机制（4.0 的核心变化）
+
+三类来源：① 内置插件（Go 实现，如通用资源识别器/通用拦截器）；② 内嵌官方插件（`build/bundled-plugins.json` 配置，随应用发布并装到用户插件目录；当前清单即微信视频号 `putyy/resd-plugin-wechat`，打包前须 clone 到 `plugins/resd-plugin-wechat`，生成的 `internal/plugin/bundled/` 不进 Git）；③ 用户插件（用户目录 `plugins/`，来自扩展商店或本地 ZIP）。
+
+协议与运行时：
+
+- `apiVersion: 1`；runtime 二选一：`declarative`（JSON/YAML + 受限 JSON Path 从单个 JSON 响应抽单轨资源）或 `javascript`（复杂 JSON、跨请求关联、自定义下载计划、资源刷新；Goja 同步钩子，如 `onObservation`、`refreshResource`、`createDownloadPlan`、`onPageMessage`）。
+- 插件自带 **WASM 处理器**（Manifest `processors` 声明，下载输入/输出阶段做私有解密/字节转换；JS 给参数，Go 宿主做受限流式执行与回滚；无 WASI/宿主导入，不能碰网络/文件/环境/时钟/命令；模块 ≤8 MiB、线性内存 ≤64 MiB、options ≤64 KiB、单块 capacity 320 KiB、带 offset 与 final 标记、失败删临时输出保原文件）。
+- 页面脚本：`pageScripts` 由 MITM 注入匹配 HTML（仅 document-start、top/all frames、每插件 ≤8 个、单文件 ≤256 KiB；只查 HTML 前 256 KiB、优先用已有 CSP nonce、仅未压缩 text/html 且有 `<head>` 且 CSP 允许内联才注入，不放宽网站 CSP）；`pageApi` 双向 JSON 消息桥（单条 ≤64 KiB、每插件 ≤32 活动页面会话）、`pageApi.probe()` 一次性无正文探测、页面捕获分片写 Capture Store（单片 ≤32 MiB、每会话 ≤4 键、累计 ≤16 GiB，插件自理顺序/去重）。
+- 业务操作（operations）：插件声明输入/输出 Schema、页面脚本与 effects，宿主选定明确页面会话执行，统一管单次/批量/取消/历史/产物；资源按钮输入由宿主从已保存资源取并校验归属。页面 handler 异步执行业务，Goja 同步钩子只整理结果；revision 校验防旧页面提交覆盖终态。
+- 权限模型（capabilities，最小权限）：`observe-request/response`、`read-request/response-body`、`intercept-request`（合成响应）、`modify-response`、`emit-resource`、`process-download`（WASM）、`media.basic`、`media.ffmpeg`（参数数组不过 Shell）、`media.ffmpeg.network`（敏感）、`inject-page-script`、`page-bridge`、`capture-response-body`、`enqueue-download`（敏感，页面上报自动建任务、单次 ≤4、网页不能指定路径）。域名白名单 + match（host/path/url 通配、method、contentTypes、readBody）双重限定；Body 需域名+规则+权限同时满足，超限标 truncated 且不可改。
+- 沙箱限额：JS 入口 ≤1 MiB、单次执行 ≤5 秒（含初始化与结果转换）、含排队 ≤10 秒、每插件并发 ≤4、无 Node/fetch/文件/Shell、不能等 Promise、全局变量不跨调用保留（关联走宿主关联接口、须用作品/轨道 ID 不许按到达顺序猜）；连续失败暂停插件待重载。插件不持有 Go 对象、不能任意访问文件系统/Shell/宿主网络；宿主在加载与执行期校验 Manifest、域名、capability、Body 上限、页面脚本、资源操作、下载计划、处理器声明。
+- Manifest 字段：id（反向域名、≤64 字符，社区禁用 `builtin.`/`official.` 前缀）、name/author/version（SemVer）/apiVersion/runtime/entry/priority（大者先执行，同请求可多插件处理）/locales（zh/en）/permissions/match/resourceKinds（站点细分类进首页抓取类型筛选）/settingsSchema（自动生成设置表单）/pageScripts/extractors/processors/operations/actions/requires（如 `ffmpeg: ">=6.0"`）。ZIP 的 Manifest 须在根或唯一顶层目录；相对路径、拒符号链接/越界/超限文件；logo.png 可选（≤32 KiB、≤256px）。
+- 开发工具链：`go run main.go plugin create/lint/replay/pack`（脚手架含 plugin.json/main.js/README/fixtures 与调用共享发布流程的 GitHub workflow；lint 校验目录/Manifest/入口/权限关系；replay 用脱敏 fixture 离线回放不启代理；pack 出 `dist/plugin.zip`，固定排除 .git/.github/tests/README/LICENSE 等）。示例：`examples/plugins/{javascript-basic,declarative-basic,wasm-xor}`。
+- 扩展商店：GitHub 仓库 + Release 分发、官网维护索引；仓库带 `res-downloader-ext` topic 表示作者自愿加入生态，**不代表官方审核/安全背书**；一仓一插件、plugin.json 在根、商店取最新正式 Release；官方插件 workflow 调用主仓 master 共享发布流程，推 `vX.Y.Z` tag 自动校验打包发布。用户侧：插件管理里商店安装/本地 ZIP 导入（确认信息、权限、内容摘要、替换提示）、启停、设置、更新、回滚上一版、卸载（删设置留已下载文件）；更新/替换保留设置与上一版；社区包不能替换内嵌官方插件（同 ID + 官方来源标记才行）；全部更新过版本与权限检查。插件失效时可禁用后用内置通用拦截器兜底抓。
+- 边界原则（docs 明示）：站点私有接口识别、数据关联、签名计算、地址刷新、非 DRM 字节转换留插件；只有多插件复用且协议无法安全表达才扩宿主 API，且同步 Go 模型/校验/Schema/TS 声明/示例/文档；插件不得绕过访问控制或未授权 DRM；fixture/日志不得含 Cookie/Authorization/账号等敏感数据，`nonPersistentHeaders` 免持久化。
+
+## 5. 微信视频号插件如何捕获/解密
+
+### 5.1 当前版（official.wechat，独立仓 putyy/resd-plugin-wechat）
+
+- 定位：预装/内嵌官方插件，id `official.wechat`，独立仓库（main 分支，根含 `plugin.json`、`main.js`、`decrypt.wasm` + `decrypt.wat`、`fixtures/`、`tests/`、`dist/`）；8 个 releases。宿主仓本身不含其源码，打包时按 `bundled-plugins.json` 拉入。
+- 捕获对象：视频、图文图片（每图独立保存）、当前直播 FLV 地址+标题/主播/封面（未激活预加载流不生成资源；同场直播首页预览与详情页合并一条）。
+- 三种抓取模式（设置项，默认播放抓取）：
+  - **播放抓取**：主播放器或卡片预览实际播放后捕获（含首页自动播放、悬停真播放预览）；图文开始播放时抓全部图片（不依赖背景音乐）。
+  - **详情抓取**：普通/沉浸式详情页选中作品时抓，复用缓存也能抓，无需播放。
+  - **完整抓取**：合并页面媒体对象 + 详情 + 播放三来源，可能含推荐/预加载作品，不自动翻页；批量下载需此模式（FAQ）。
+  - 直播抓取不受模式影响；切换模式后重开视频号。
+- 注入方式：网页抓取期间保持代理开启；播放器脚本加载时插件脚本检查一次 res-downloader 是否可用（对应宿主 pageApi.probe 机制），检查失败当前页跳过抓取、播放不受影响；更新插件后重开视频号，旧脚本残留需清微信浏览器缓存；日志开关记录播放器注入结果与数据校验失败原因。测试覆盖视频捕获、直播关联、页面注入、去重、无效数据。由此可确认：当前插件走 **MITM 代理 + 页面/播放器脚本注入 + 观察钩子** 路线，而非进程注入/Hook 微信二进制。
+- 画质：下载画质可选默认/高清/中等/低清，高清按接口规格分辨率→码率排序（含可用 HDR 规格），缺排序信息保留接口顺序；展示大小沿用接口值可能与实际下载大小不同；图片/直播保持当前地址。
+- 解密：**插件自带 WASM 处理加密视频**（`decrypt.wasm`，且仓库公开 `decrypt.wat` 文本版）；内置下载自动走插件处理链无需手动解密；复制链接用其它工具下的加密文件，可在对应资源操作菜单「解密本地视频」选本地文件（须与资源记录对应——即密钥/参数来自捕获的资源记录，本地文件本身不够）。支持预览/下载/打开/复制/解密本地视频。
+- 命名魔法变量：title/created_at/ext/id/kind（media.video、media.image、stream.live）/plugin/host/track（video-primary、image-primary、live-primary）/date/time。
+
+### 5.2 decodeKey / ISAAC 到底是什么（分层证据，别混）
+
+- **旧式实现（resd-mini / 3.x 时代 Go 内置插件，DeepWiki 对源码的索引）**：`QqPlugin` 改写 `channels.weixin.qq.com` 的 JS，hook `get media()` 与 `finderGetCommentDetail()`，把含媒体 URL 与 `decodeKey` 的 `objectDesc` 经 fetch 发到伪造回环地址 `https://wxapp.tc.qq.com/res-downloader/wechat?type=1/2`，代理拦截该请求解析 JSON 并回空 200；下载后 `decodeWxFile` 把 decodeKey 做 Base64 解码，与文件开头等长字节 XOR 写回（只处理文件头一段）。画质靠改写 URL：保留 `encfilekey`+`token` 或加 `X-snsvideoflag`（值来自 `wx_file_formats`）。
+- **通用逆向结论（第三方 gods.dev，2026-07，非本项目文档）**：视频号缓存文件是 Isaac64（Jenkins 64 位 PRNG，256 字状态）密钥流 XOR，种子随媒体下发，客户端本地生成同一密钥流解密；「加密」实为混淆级。
+- **当前插件**：公开材料只证明「WASM 处理加密视频 + 资源记录带解密所需参数 + 本地解密须对应资源记录」，未在 README/docs 写明算法名。结合 `decrypt.wat` 公开、WASM 处理器 options 传 key/nonce 的宿主协议、以及旧版 decodeKey 头部 XOR 的演进，合理判断当前 WASM 是把 decodeKey 派生的密钥流 XOR（大概率 Isaac64 系）封装进插件沙箱流式执行；但**本文未逐行读 decrypt.wat，不把 ISAAC 写成当前插件已证事实**。借鉴时应直接读其 wat/main.js 核对（许可证见 §10，插件仓许可证标注有冲突更须先核）。
+
+### 5.3 handleFinder / engineConfig / LiteApp（微信 4.2.x）
+
+- 官网 FAQ（master/docs）单列「微信 4.2.x 版本无法抓取视频号」，给出的处理方向涉及微信应用数据目录的 `engineConfig.json` 中 `featureSwitch.handleFinder` 开关（改前备份、只动最新修改的一份、找不到就停）——本文只记录该开关存在与官方文档指向它，不复述操作步骤（改微信配置属用户自担风险动作，且该页内容未通过注入检查，细节以官网原文为准、执行前自行核对）。
+- 同类工具文档（wx_channels_download FAQ、nobiyou/wx_channel）把同一开关解释为：微信 4.2.x 视频号改由 **LiteApp 接管**（不再走旧网页路径），流量/页面不再经过本地代理注入点，故下载按钮/抓取消失；关闭 handleFinder 即关 LiteApp 接管、尝试恢复旧网页路径。res-downloader 官网未用 LiteApp 一词，但问题与开关与同类工具一致。
+- 结论：res-downloader 当前**没有**在宿主/插件内自动处理 LiteApp（否则 FAQ 不会让用户改配置）；它依赖旧网页路径的 MITM+注入，4.2.x 默认环境下开箱抓不到视频号。这是借鉴时最大的兼容性缺口：要么做同样的配置开关引导（备份/恢复/只读核对/退出微信前置），要么另寻 LiteApp 路径捕获，二者都不是「装上就能抓」。
+- 其它实测口径：视频实际播放后才捕获（封面不算）；资源过多（1500 条提醒、之后每 +500 再提醒，含合集子资源）因首页自动播放/悬停预览也会入列；链接过期需重新抓取。
+
+## 6. 任务中心与下载执行
+
+- 独立任务中心：进度、暂停、继续、取消、重试、历史；资源列表与任务中心共享 `downloadTaskUpdated/Removed` 事件，资源行按资源 ID 选活动任务（优先含已暂停）否则最新关联任务，不维护第二份可写状态；列表加载期事件不丢、旧快照不覆盖新状态。
+- 调度：并发数可配（连接数/下载数可调低保稳定）；集合资源拆子项但保留父任务状态，集合进度按完成子项数计、子项字节进度不污染同资源独立任务；已有活动任务时重复创建复用不重复排队；资源过期/需刷新先请原插件刷新，无法刷新回明确「需重新捕获」状态。
+- 计划化执行：插件产 `DownloadPlan`（输入、执行器、处理步骤、最终输出），不直接控宿主对象；PlanRunner 用 HTTP/HLS/捕获文件/FFmpeg/WASM 执行，临时结果原子安装；取消上下文父子传递，迟到回调忽略；普通 HTTP 与捕获文件可保留断点，直播/HLS/媒体处理暂停恢复由执行器决定；退出时未完成任务记可恢复/已中断不留后台进程。
+- 命名：模板变量（title/id/kind/plugin/host/author/track/quality/width/height/bitrate/date/time/created_at/published_at/ext/meta.*）+ 过滤器（default/sanitize/regex_replace/truncate/lower/upper/prefix/suffix，Go 参考时间格式）；路径必须在保存目录内相对路径（拒绝对路径/盘符/`..`），每级 ≤240 UTF-8 字节；重名自动编号（避开在途任务占用路径）/覆盖/跳过；系统仍拒名时降级 `resource-<短标识>.扩展名`，双失败保留临时输出在保存目录 `.res-downloader-work`。
+- 分轨：音视频分离资源可同步预览（无需先合并），下载合并仍需 FFmpeg。
+
+## 7. HLS / 直播
+
+- HLS/M3U8 点播：资源列表直接预览与下载；内置 HLS 下载支持相对分片地址、Master Playlist、AES-128 加密分片、使用抓取到的请求头；**内置分片下载不需要 FFmpeg**；插件若用 FFmpeg 下 HLS 或需合并/转封装则需配 FFmpeg；失败先重抓确认链接未过期。
+- 直播：HLS/FLV 可直接预览；录制必须自备 FFmpeg+FFprobe 并在媒体处理设置检测（PATH 自动检测或手动选绝对路径，改 PATH 后重启再检测）；结束点「停止并保存」；视频号直播为 FLV 地址捕获（见 §5.1），链接过期重播重抓。软件不内置 FFmpeg 是明确取舍（体积/许可证/更新），借鉴时若要开箱录制须自担打包与许可证。
+
+## 8. CLI / MCP
+
+- 定位：控制**正在运行的桌面应用**，查已抓资源、建下载、管任务、调插件业务操作；命令结束/Agent 断开后任务继续由桌面跑，退出桌面停后台下载；**不会**自动开网页、登录或把任意链接解析成视频（不是链接解析器）。
+- 入口：桌面程序本身 `res-downloader cli ...` / `res-downloader mcp --stdio`（macOS 调 .app 内二进制；Windows GUI 程序输出需管道接收）；或源码构建 `resdctl`（`go build ./cmd/resdctl`，标准控制台、退出码可靠）——仍依赖桌面运行，非无界面服务。`cli --help` 无需桌面运行。
+- CLI 面：`resources list`（分页 offset/limit 1–5000，返回 items/total/recordCount/nextOffset，合集子资源在 children）；`downloads create --resource-id`（用桌面保存目录/命名/并发/媒体设置，资源 ID≠任务 ID，活动任务复用）；`downloads list/get/pause/resume/cancel/retry`；`operations list/get/sessions/invoke/execution/history`（需在插件高级操作里为插件与操作分别启用 CLI/MCP、多页面时选目标页、invoke 立即回 executionId 后查 state/resultStatus/result、支持幂等键/批量/取消/产物）。默认 JSON 输出，成功 `{code:1,...}` 走 stdout，错误 `{code:0,message,errorCode}` 走 stderr；退出码 0 成功/1 操作失败/2 参数错/3 桌面不可连接；默认超时 15s（`--timeout` 最大 5m），超时不等于没执行、客户端不自动重试写操作。
+- MCP：stdio，官方 Go SDK，stdout 只写协议消息，进度靠工具查询；工具如 `list_resources`/`create_download`/`get_download`；`mcpServers` 配置 command 指本机绝对路径 + `["mcp","--stdio"]`；无需复制 Token，同系统用户即可，沙箱 Agent 需能读连接文件并访问本机控制端口；桌面重启通常不用重启 MCP 进程。
+- 安全边界：`control.Server` 只听 127.0.0.1 动态端口，独立随机 Token + 路由白名单，连接信息写用户权限保护的 `control/session.json`（正常退出删、异常退出下次替换）；拒绝浏览器 Origin、非本机 Host、白名单外路由；控制 Token 不能用于桌面 API；客户端不用环境代理、不跟随重定向、不自动重试写操作；不构造桌面 Runtime、不开业务库、不启调度器。连接文件含会话凭据，不得共享/提交仓库。
+
+## 9. 更新机制
+
+- 应用内更新：基础设置「检查更新」随时检查/重试、无需重启；遵循「下载代理」开关（开则检查与安装包下载走上游代理，关则直连更新源）；更新服务未给有效版本信息时提示稍后重试/去官网，日志含更新源错误，重置本地配置解决不了清单问题（说明更新源是服务端清单式，而非纯 GitHub API 直查——`cmd/githubctl` 负责生成正式版更新信息与扩展商店索引，官网/索引即分发面）。
+- 更新交接：`App` 统一管退出/重启/重置/更新交接，业务资源清理成功才执行后续动作，清理失败取消更新不重置不起新进程，避免重复执行；更新助手不进单实例流程。常规升级保留证书、设置、已下载文件、已安装插件；官方内嵌插件随应用升级覆盖（二次开发须换新 ID），用户主动移除的内嵌插件有 `plugin-removed.json` 记录防升级误恢复。
+- 插件更新独立于应用更新：扩展商店按最新正式 Release 更新、保留设置与上一版可回滚（见 §4）。这使站点适配（尤其视频号）可不等宿主发版——4.0 架构对维护节奏放缓的对冲。
+- 分发：GitHub Releases（多平台/架构，Windows 另有 fixed-WebView2 大包约 304 MB、常规包约 9–28 MB 量级，mac dmg、Linux deb/AppImage）+ 蓝奏云；Linux 推荐 deb（自动配权限，Ubuntu 24.04 AppImage 有 bwrap/AppArmor 问题给配置脚本）；macOS 未签名类提示走隐私与安全性允许/xattr 去隔离；Windows 安装/卸载有安装记录校验与中断续装、拒绝覆盖无记录非空目录等保护。版本号在 `build/config.yml` 的 `info.version`，打包用 Wails v3 CLI（Go 版本见 go.mod、Node ≥22.12），Linux 可 Docker 打包（Ubuntu 24.04 镜像）。
+
+## 10. 许可证与可借鉴边界
+
+- 宿主仓：**Apache-2.0**（LICENSE + NOTICE）。README 明示：Apache-2.0 不授予以官方/合作/背书名义使用 `res-downloader` 名称与 Logo 的权利（商标/品牌保留），合理说明来源不受影响；使用者须对所处理资源有合法权利、守所在地法律/平台协议/版权，软件按现状提供。
+- Apache-2.0 可借鉴范围（一般理解，非法律意见）：可使用、复制、修改、分发（含商用），须保留版权/许可证/NOTICE 声明、标明修改、附许可证文本；含专利授权与专利诉讼终止条款；不授商标权；无担保。借鉴架构思想（插件协议、任务中心、MITM 分流、CLI/MCP 控制面）不受版权限制；**复制代码**则触发上述义务，且第三方依赖（goproxy、Wails、Vue/Naive UI、Goja、FFmpeg 等）各有许可证须逐一核（FFmpeg 尤其 LGPL/GPL 构建差异，这也是它不内置的原因之一）。
+- 视频号插件仓许可证**标注冲突**：GitHub 元数据识别为 Apache-2.0，README 末尾却写 MIT 并链 LICENSE。复制 `main.js`/`decrypt.wasm/.wat` 前必须打开其 LICENSE 原文核对以哪个为准，并保留对应声明；在此之前只宜借鉴思路、不要整段搬运。社区插件各自许可证独立，商店收录不等于授权或背书。
+- 内容与平台边界：工具中性不等于使用合法；视频号等平台协议、版权、账号风控（见 §0 beta 封号报告）是产品层风险，许可证不覆盖。插件规范本身也禁绕过访问控制/未授权 DRM——借鉴时保留这条红线。
+
+## 11. 对自研微信视频号下载器的借鉴清单（结论）
+
+值得抄（架构层）：
+1. 宿主/插件分工：通用 MITM 嗅探兜底 + 站点插件（JS 钩子+页面脚本+WASM 解密）承接易变逻辑，插件可独立发版更新，不等宿主。
+2. 观察→候选→下载计划三段式：插件只产结构化 ResourceCandidate/DownloadPlan，宿主统一调度、命名、原子落盘、任务持久化与恢复语义。
+3. 权限与沙箱：域名/capability 最小授权、Body 上限、JS 时限/并发、WASM 无导入流式变换+失败回滚、页面消息不可信校验。
+4. 证书/代理工程化：本机生成 CA、系统代理接管与恢复、TLS 透传策略、旧证书迁移、异常残留提示。
+5. 任务中心与资源列表共享单一任务状态源；集合父子任务、刷新过期资源、断点与中断语义明确。
+6. CLI/MCP 控制面与桌面同进程业务复用、回环+独立 Token+白名单+连接文件发现，且明说不做链接解析/自动登录。
+7. HLS 内置分片下载免 FFmpeg、直播录制才要 FFmpeg 的分层；命名模板与重名/降级落盘策略。
+8. fixture 脱敏回放 + lint + 商店索引（GitHub Release 分发、回滚上一版、官方/社区来源标记）。
+
+不能照抄/须补齐：
+1. 微信 4.2.x LiteApp：当前版靠用户改 `engineConfig.json` 的 handleFinder 开关恢复旧网页路径，非开箱可用；自研须做备份/恢复/核对的一键引导或攻 LiteApp 捕获，并提示账号风控风险。
+2. 系统代理+根 CA 的安全与售后成本（残留代理、证书锁定应用抓不到、全部 HTTPS 可解密的信任说明）。
+3. 不内置 FFmpeg 的开箱缺口（直播录制/合并需用户自备）。
+4. 插件仓许可证标注冲突未核清前不搬代码；品牌名/Logo 不可用。
+5. 维护节奏：README/索引显示维护者时间有限、新平台适配靠社区插件，借鉴架构的同时要预估自有插件的持续适配成本。
+
+## 来源
+
+- GitHub 仓库页与 README：https://github.com/putyy/res-downloader （master f11195b，2027-01-01 抓取）
+- 仓库内架构文档：docs/zh/development/architecture.md；插件开发：docs/zh/development/plugins.md；CLI/MCP：docs/zh/guide/automation.md
+- 官网文档：https://res.putyy.com/ （架构/插件开发/扩展商店/设置/常见问题/本地打包，2027-01-01 抓取）
+- 视频号插件仓：https://github.com/putyy/resd-plugin-wechat （README、目录，2027-01-01 抓取）
+- Releases 索引（4.0.0 2026-12-31、beta.8、3.1.3）：GitHub Releases 页及 AwesomeRepos/GitNova/FossNest 索引
+- beta 实证：GitHub issue #430（beta.8 + official.wechat 1.0.6 + 账号限制报告）、#393（beta.6）；beta.6 教程（cnblogs）
+- 旧式实现对照：DeepWiki putyy/resd-mini（QqPlugin/decodeKey/XOR）；Isaac64 通用逆向：gods.dev《Reversing WeChat Channels》（第三方，非项目文档）
+- LiteApp 对照：wx_channels_download FAQ、nobiyou/wx_channel README（handleFinder/LiteApp 解释）
+
+
+======================================================================
+四、我们短板盘点
+======================================================================
+# WCD（微信视频号下载助手）0.1.4 功能清单与短板盘点
+
+> 只读审计，2027-01-01。依据：README/CHANGELOG/ARCHITECTURE/DECISIONS/COMPARISON、
+> docs/LOCAL_API_CONTRACT.md、packaging/*、core/ 与 app/src/ 源码 grep 核对、
+> hidden_files/release-0.1.4/ 实物。未改代码、未真机验证。
+> 标注：✅ 已实现（代码在）／⚠️ 部分或未验／❌ 无／🚫 定位上故意不做。
+
+## 结论先行
+
+0.1.4 是「单站点、单任务流」完成度很高的个人备份工具：捕获→解密→下载→
+音频/封面→更新/还原闭环齐全，安全与审计强度远超同类（SSRF、fail-closed、
+事务还原、脱敏诊断）。短板集中在四处：**① 真机未验项仍是最大风险**
+（四绿/菜单/更新安装/双路径捕获待 0.1.4 复验）；**② 任务管理薄**
+（无暂停/取消/重试/持久历史）；**③ 媒体下载无加速**（单连接，aria2c
+随包但核心不调用，多连接只用于应用更新）；**④ 生态面窄**（无预览、
+无 HLS/直播、无插件/多站点、无分享链接解析，Mac 未出、签名/公钥未钉）。
+其中 ④ 多数为定位取舍（个人备份、不批量、不模拟登录），不全是缺陷。
+
+真机反馈状态（据 CHANGELOG）：安装乱码已修（0.1.1）、弹窗白底白字已修
+（0.1.2）、版本号写死已修（0.1.3 单一来源注入+打包实查）、微信版本未知/
+渲染路径未知已在 0.1.4 尝试修复（纯 Go 解析 PE 版本资源+注册表兜底；
+engineConfig 搜索扩到 Weixin 4.x 数据树；菜单一键兼容模式），0.1.4 另加
+菜单栏、更新下载安装。**以上修复真机复验均待用户装 0.1.4**，不得称已修好。
+
+## 1. 捕获方式
+
+- ✅ 本地根 CA（ECDSA、3 年、NameConstraints 最小域名集）+ 系统代理，
+  仅白名单域名 MITM：`channels.weixin.qq.com`、`liteapp.weixin.qq.com`、
+  `finder.video.qq.com`（rules/channels-rules.json v1）；其余 CONNECT
+  直通不解密（仅公网 IP、80/443）。
+- ✅ 详情 JSON 递归解析：媒体 URL/decodeKey（UseNumber 精确整数）/
+  多清晰度 specs（宽高/码率/大小）/标题/作者/封面；网页与 LiteApp
+  两种响应形态共用解析；key 与媒体地址同响应配对。
+- ✅ 双路径：网页直捕；LiteApp 捕不到时 repair 自动备份 engineConfig.json、
+  只改 `handleFinder=false` 切兼容模式、逐字节一键还原（0.1.4 菜单入口）。
+- ✅ 状态灯/检测：微信是否安装/运行/版本（PE 版本资源+注册表 DisplayVersion
+  兜底，自定义安装路径经进程路径与 App Paths/Uninstall 查找）、渲染路径
+  （engineConfig 限深递归取最近修改；handleFinder 未设置不假报 LiteApp）、
+  CA 存在≠信任分开报、证书警告黄灯不假绿。
+- ⚠️ 微信 4.2 网页/LiteApp 双路径**真实捕获未真机验**；当前账号走哪条
+  路径、LiteApp 域名/结构/证书绑定均未实证。这是全工具的生死线。
+- ❌ 无页面注入按钮（wx_channels_download 式）、无流量嗅探兜底
+  （res-downloader 式）：详情接口形态一变且规则跟不上即全盲，
+  只有脱敏诊断辅助定位。
+- 🚫 分享链接解析（parse_sph/元宝 cookie 路线）默认不做（DECISIONS 待定，
+  涉及第三方登录态）；不模拟登录、不存凭据、不绕付费/私密/权限。
+
+## 2. 解密与媒体处理
+
+- ✅ 原生 ISAAC64 还原前 128KB XOR（seed[0]=decodeKey、倒序消费、BE64），
+  公开向量逐字节验证；防原地毁输入、溢出防护；ftyp 校验。
+- ✅ 模式：视频 / 仅音频 / 视频+音频；封面单独下载到图片路径；
+  清晰度可选（best 或指定档，源无该档自动选最接近，竖屏按短边标 p）。
+- ✅ 音频用随包 FFmpeg 提取 AAC→.m4a（不重编码）；ffprobe 探时长。
+- ❌ 无转码选项（mp3/wav/flac/gif）、无截取/合并、无字幕/弹幕/评论导出、
+  无元数据写入（标题/作者/封面不写进 mp4/m4a 标签）、无文件名模板自定义
+  （固定标题+作者+日期、UTF-8 安全截断、重名编号）。
+- ⚠️ 解密正确性只验了公开向量与构造样本，未验真机真实视频全流程。
+
+## 3. 下载加速
+
+- ⚠️ **媒体下载单连接**：Range 断点续传（.part+sidecar meta 绑 URL/
+  ETag/Last-Modified/总长，206 验 Content-Range，校验失败重下）、
+  idle 超时取消、每主机连接上限 8（池上限非并行分片）、任务并发 4。
+  无多连接分片、无速度显示以外的限速设置、无测速选线。
+- ⚠️ aria2c 1.37.0 Windows 已钉哈希、可选随包（-WithAria2），但
+  **核心媒体下载不调用 aria2c**（grep 仅见组件清单/更新安装白名单）；
+  即「随包加速组件」目前是摆设或预留，界面无启用入口证据。
+- ✅ 应用更新下载是真加速：8 连接 Range 分片+断点续传+跨镜像补缺失+
+  镜像健康冷却+SHA256SUMS 校验（0.1.4 落地）。这套分片器未复用到媒体下载，
+  是最现成的补强点。
+- ❌ 无代理下载选项（出站强制 Proxy:nil 防 SSRF/链式代理，定位取舍）、
+  无下载完成通知/关机、无线索级重试退避（失败即 failed，.part 保留）。
+
+## 4. 任务管理（暂停/续传/历史）
+
+- ✅ 队列：queued→downloading→decrypting→extracting→done/failed，
+  并发运行 4、排队+运行上限 64、内存历史上限 200、去重（同 URL
+  未完成不重复入队；同 URL 新 key 更新捕获）、进度百分比、输出文件列表、
+  失败原因、双击行下载、增量刷新保留选中/滚动。
+- ✅ 续传：.part+meta 跨任务保留，失败/中断后重新下载同视频可续。
+- ❌ **无暂停/继续、无取消、无单任务重试按钮**（更新下载弹窗亦注明
+  「核心接口不支持取消」）；失败只能重新点下载。
+- ❌ **无持久化历史**：任务与捕获列表只在内存，关程序即丢；无历史搜索/
+  筛选/删除记录/打开所在文件夹（任务行级）、无批量选择/全选下载
+  （🚫 批量搬运定位上不做，但「多选自己捕获的几条」也无）。
+- ❌ 无捕获列表清理/去重提示 UI、无按作者/日期分组、无搜索框。
+
+## 5. 预览
+
+- ❌ 无视频/音频预览播放（无 QMediaPlayer/QVideoWidget）、无封面缩略图
+  显示（捕获表只有文本列：标题/作者/时长/清晰度/大小）、无详情面板。
+  下载前无法确认是不是要的那条，只能看标题作者。
+- ⚠️ 封面只下载不展示；时长/大小依赖捕获字段，缺失即空白。
+
+## 6. 插件 / 多站点
+
+- ❌ 无插件系统、无多站点解析器、无 yt-dlp/Python/Node 运行时
+  （🚫 COMPONENTS.md 明确论证不引入：无站点解析需求、攻击面与体积）。
+- ✅ 唯一的扩展面是捕获规则热更新：rules JSON（域名/路径提示）+
+  Ed25519 签名，微信改版优先推规则不发新包；规则不得扩 MITM 域名
+  （硬编码后缀上限 qq.com 内、MITM 须 ≥4 标签）。
+- ⚠️ **发布公钥未钉**：外置规则 fail-closed 一律拒绝、只用内置规则，
+  热更新实际未启用；规则 v1 仅 3 个 MITM 域名+6 个路径提示，覆盖面窄。
+
+## 7. HLS / 直播
+
+- ❌ 无 HLS/m3u8 解析、无直播录制、无回放下载（源码 grep 无 m3u8/HLS/live
+  业务代码）；只处理详情接口给的单文件 MP4 媒体地址。视频号直播内容
+  完全不在覆盖内（定位未声明，属真实缺口而非取舍声明）。
+
+## 8. CLI / API
+
+- ✅ CLI（wcd）：serve/detect/decrypt/download/repair（含 --restore-all）/
+  ca ensure|remove|uninstall/cleanup --uninstall/version。
+  可脚本化解密与直下（-url/-key/-audio/-out/-timeout）。
+- ✅ 本地 API：loopback 随机端口+stdin 传 token（不进 argv/环境/日志）、
+  Host 回环校验、Origin/Sec-Fetch 防浏览器驱动、常量时间比 token、
+  空 token fail-closed、并发上限 64、统一信封+稳定错误码+request_id、
+  契约文档 docs/LOCAL_API_CONTRACT.md 为单一事实来源。15 个端点覆盖
+  health/detect/captures/tasks/download/proxy start|stop/diag/
+  cert uninstall/update check|download|install/repair compat|restore/shutdown。
+- ❌ API 无任务暂停/取消/重试/删除端点（与 §4 同源）；无捕获删除端点；
+  无 WebSocket/SSE 推送（界面轮询）；API 不对外承诺稳定（内部契约，
+  但已有兼容规则：字段只加不改名）。
+- ⚠️ CLI 无捕获列表/任务查询命令（serve 后只能经 API/界面看）；
+  无 shell 补全、无 man 页。
+
+## 9. 更新 / 组件更新
+
+- ✅ 应用更新：GitHub Releases 权威、含预览版（beta）、检查失败回 502
+  不冒充最新；0.1.4 可下载并安装（分片+续传+镜像兜底 Enzonic/pluwen
+  环境配置+SHA256 校验+安装前还原网络+启动向导不静默可选路径）。
+- ✅ 组件更新框架：FFmpeg/Aria2c/规则/应用五项清单（Qt 运行时只展示
+  不单独更新）；官方原版+哈希信任锚（components.lock.json）+白名单解压+
+  冒烟+原子替换+失败回滚；可执行组件默认 notify 用户确认、规则 auto。
+- ⚠️ **清单/规则 Ed25519 发布公钥未钉**：未签名清单 fail-closed 拒绝，
+  FFmpeg 工具内更新实际被签名门禁挡住（界面只提示）；0.1.2 已配默认
+  清单源指向本项目 Release，但验签链未闭环。
+- ❌ 无跳过此版本/稍后提醒落盘、无后台静默检查开关（手动点检查）、
+  无更新日志内嵌展示以外的版本历史页；镜像基址靠环境配置、发版时未配
+  则只有 GitHub 一条线。
+- ⚠️ 更新下载进度弹窗为不确定进度+已用时（不编造百分比），无取消。
+
+## 10. 路径与设置
+
+- ✅ 安装路径：NSIS per-user 无需管理员、路径选择页、默认
+  %LOCALAPPDATA%\Programs\WeChatChannelsDownloader、升级记住上次路径；
+  便携版 portable.txt 标记、数据进同目录 data/（安装版 ~/.wcd）。
+- ✅ 下载路径三类独立（视频/音频/图片各带浏览、自动保存、老单一目录
+  自动继承）；保存目录敏感目录拒绝+变量白名单；菜单可打开三类文件夹。
+- ✅ 设置持久化：三类路径/仅音频/清晰度（QSettings）；❓ 悬浮提示全覆盖；
+  首次启动合规提示；菜单栏五菜单全接真实功能+快捷键（0.1.4）。
+- ❌ 设置面窄：无并发数/限速/代理端口/主题/语言（仅中文、无 i18n）/
+  托盘最小化/开机自启/下载完成动作等设置；无设置导入导出；
+  无「下载后自动打开文件夹」选项。
+
+## 11. 审计 / 安全
+
+- ✅ 强项：出站统一 safehttp（解析 IP 校验后直拨防 DNS rebinding、
+  拒私网/降级重定向、超时与连接池上限）；媒体/封面域名白名单；
+  证书按指纹卸载（零值假成功已根除）、NameConstraints、旧 CA 轮换提示
+  不擅删；系统代理三值完整备份+读回验证+runtime-state.json 事务状态机
+  （CLEAN/PREPARING/ACTIVE/RESTORING/FAILED_MANUAL，崩溃残留启动自恢复、
+  残留未清拒绝新捕获）；独立恢复入口 repair --restore-all 与卸载钩子
+  cleanup --uninstall 幂等；脱敏诊断包（无 URL/key、家目录折叠）；
+  SECURITY.md+私密漏洞报告渠道；CI 供应链（Actions 钉 40 位 SHA、
+  顶层只读权限、release 独立 job、Dependabot、govulncheck/ruff 门禁、
+  Linux -race）；Go 核心零外部依赖；183 个 Go 测试+打包工具自测。
+- ⚠️ 未签名分发：无 Authenticode（SmartScreen 会拦）、无 Apple 公证；
+  规则/清单公钥未钉（见 §6/§9）；GPL 对应源码履约未尽事项为发版门禁
+  （THIRD_PARTY_NOTICES 方案 A 现行/B 长期）；Win 私钥 ACL 未做；
+  安装/卸载冒烟 job 骨架未真跑；Qt 前端无自动化测试。
+- ⚠️ 文档漂移：ARCHITECTURE.md 仍称 P1 事务化状态机/P2 Qt 拆分/契约
+  文档「未做」，但代码与 LOCAL_API_CONTRACT.md 显示已落地（app/src 已拆
+  core/net/state/ui、runtime-state 状态机在契约与代码中）；README
+  「第二份架构建议整合中」段落同理过期。对外读者会低估完成度，
+  也掩盖真实未验项。建议同步文档（本次只读，未改）。
+- 🚫 合规定位明确：只下自己账号能看的、不绕限制、风险自负写在 README
+  文首+界面首启+SECURITY；专有许可证（开源待用户定）。
+
+## 12. 打包体积与平台
+
+- 实物：hidden_files/release-0.1.4/WCD-Setup-0.1.4.exe =
+  79,816,357 字节（≈79.8 MB 十进制 / 76.1 MiB），NSIS SOLID LZMA；
+  同目录仅 SHA256SUMS.txt（另列 portable zip 与 components-manifest，
+  本地未留存）。构成：Qt6 DLL+platforms/styles/imageformats/translations+
+  VC 运行时（windeployqt）+ Go 核心 + FFmpeg 9.1 essentials
+  （ffmpeg+ffprobe，官方 zip 约 119 MB 未压缩）+ 可选 aria2c。
+  体积大头是 FFmpeg，其次 Qt；核心本身小（零依赖 Go）。
+- ⚠️ 瘦身空间：ffprobe 仅探时长可评估去掉或按需下载；FFmpeg essentials
+  含 libx264 等用不到的编码器（但官方原版原则不重打包，换 LGPL/最小
+  构建与「官方原版」定案冲突，需用户决策）；Qt translations/imageformats
+  可裁剪；aria2c 若不调用（§3）随包纯增体积。按需下载组件（首启拉
+  FFmpeg）可把安装包压到约 20 MB 级，但离线首用与哈希信任链要重做。
+- ❌ **Mac 未出**：核心可交叉编译、证书/代理有 macOS 路径、打包脚本在，
+  但 FFmpeg 双架构（evermeet amd64/osxexperts arm64）与 aria2c Mac
+  哈希 pending-pin fail-closed 禁止发布；Qt Mac 构建/真机/.app 右键打开/
+  钥匙串信任全未验；无公证。Linux 无包（仅 CI 测试）。
+- ⚠️ Windows 真机全链路（安装→捕获→下载→卸载还原、杀毒/SmartScreen
+  反应）待 0.1.4 复验；CI windows-package/macos-qt 手动触发 job 未真跑满。
+
+## 短板优先级（建议序，非承诺）
+
+| 级 | 项 | 理由 |
+|---|---|---|
+| P0 | 0.1.4 真机复验：四绿/菜单/更新安装/双路径真实捕获/卸载还原 | 生死线，未验前一切功能都是纸面 |
+| P0 | 钉规则+清单 Ed25519 公钥并签发首份 | 热更新与组件更新目前 fail-closed 等于没启用 |
+| P1 | 媒体下载复用更新分片器（多连接+续传）或真正调用 aria2c（二选一，勿双轨） | 现成代码、直接提速；aria2c 随包不用是浪费 |
+| P1 | 任务暂停/取消/重试+持久历史（捕获与任务落盘） | 任务管理是与同类工具差距最直观处 |
+| P1 | 封面缩略图+详情面板（预览播放可后置） | 下载前确认、防下错 |
+| P2 | Mac 钉哈希出包（双架构） | 平台缺口；依赖发版机核对+真机 |
+| P2 | 元数据写入（标题/作者/封面入 mp4/m4a）、文件名模板、音频格式选项 | 整理体验，FFmpeg 已在包内成本低 |
+| P2 | 文档同步（ARCHITECTURE/README 过期段） | 防误判完成度 |
+| P3 | HLS/直播、分享链接解析、多站点/插件 | 与个人备份定位冲突或大工程，用户定夺 |
+| P3 | 签名/公证、体积瘦身（按需下载 FFmpeg） | 无证书/与官方原版定案冲突，用户定夺 |
